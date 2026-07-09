@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desdobramento de Meta — fost</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --navy:#06006e;--purple:#7B2FFF;--ps:#9B59FF;--cyan:#00D4FF;
+  --white:#f0eeff;--muted:rgba(220,215,255,.85);--dim:rgba(200,195,255,.48);
+  --border:rgba(123,47,255,.18);--bordm:rgba(123,47,255,.32);
+  --cbg:rgba(123,47,255,.07);--chov:rgba(123,47,255,.13);
+  --danger:#ff6b6b;--dbg:rgba(255,60,60,.08);
+  --green:#34d399;--yellow:#fbbf24;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{background:var(--navy);color:var(--white);font-family:'Plus Jakarta Sans',sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased;line-height:1.5;}
+.orb{position:fixed;border-radius:50%;pointer-events:none;filter:blur(80px);z-index:0;}
+.orb1{width:500px;height:500px;background:var(--purple);top:-150px;right:-100px;opacity:.18;}
+.orb2{width:350px;height:350px;background:var(--cyan);bottom:100px;left:-80px;opacity:.07;}
+
+.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:44px 24px 80px;}
+
+/* HERO */
+.hero{background:var(--cbg);border:1px solid var(--border);border-radius:14px;padding:32px 34px;margin-bottom:24px;}
+.eyebrow{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.eyebrow::before{content:'';width:14px;height:2px;background:linear-gradient(to right,var(--cyan),var(--purple));display:block;}
+.hero h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(24px,3.6vw,32px);line-height:1.18;margin:0 0 12px;color:var(--white);}
+.lede{font-size:14px;color:var(--dim);max-width:64ch;margin:0 0 22px;line-height:1.55;}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.btn-sec{padding:9px 16px;background:rgba(123,47,255,.1);border:1px solid var(--border);border-radius:6px;font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--muted);cursor:pointer;transition:border-color .15s,color .15s;}
+.btn-sec:hover{border-color:var(--bordm);color:var(--white);}
+.btn-add{display:inline-flex;align-items:center;gap:7px;padding:10px 19px;background:linear-gradient(135deg,var(--purple),var(--ps));border:none;border-radius:6px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:white;box-shadow:0 4px 14px rgba(123,47,255,.3);transition:transform .2s,box-shadow .2s;}
+.btn-add:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(123,47,255,.45);}
+.link-btn{font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:700;color:var(--cyan);background:none;border:none;text-decoration:underline;cursor:pointer;padding:0;}
+#xlsx-status{font-size:11px;color:var(--dim);margin-top:8px;}
+#xlsx-status.err{color:var(--danger);}
+
+/* CARDS / STEPS */
+.card{background:var(--cbg);border:1px solid var(--border);border-radius:10px;padding:26px 28px 28px;margin-bottom:18px;}
+.step-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;justify-content:space-between;flex-wrap:wrap;}
+.step-head-left{display:flex;align-items:center;gap:12px;}
+.step-num{font-family:'Bricolage Grotesque',sans-serif;font-size:12px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--cyan),var(--ps));width:25px;height:25px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;}
+.step-head h2{font-family:'Bricolage Grotesque',sans-serif;font-size:17px;font-weight:800;margin:0;color:var(--white);}
+.opt{font-family:'Plus Jakarta Sans',sans-serif;font-weight:500;font-size:12px;color:var(--dim);}
+.step-sub{font-size:12.5px;color:var(--dim);margin:-8px 0 20px 37px;max-width:66ch;line-height:1.55;}
+
+/* SEGMENTED CONTROL */
+.seg-row{display:flex;flex-wrap:wrap;gap:22px;margin-bottom:6px;}
+.seg-group{flex:1 1 260px;min-width:240px;}
+.seg-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:8px;display:block;}
+.seg{display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+.seg button{flex:1;font-family:'Plus Jakarta Sans',sans-serif;font-size:12.5px;font-weight:700;color:var(--dim);background:none;border:none;padding:10px 8px;cursor:pointer;transition:background .15s,color .15s;border-right:1px solid var(--border);}
+.seg button:last-child{border-right:none;}
+.seg button[aria-pressed="true"]{color:var(--cyan);background:rgba(0,212,255,.08);}
+.seg button:hover:not([aria-pressed="true"]){background:rgba(123,47,255,.1);color:var(--white);}
+.seg-sub{display:block;font-size:9.5px;font-weight:600;opacity:.75;margin-top:2px;text-transform:none;letter-spacing:0;}
+.help{font-size:12px;color:var(--dim);margin-top:10px;line-height:1.5;}
+.help.note{margin-top:18px;padding-top:14px;border-top:1px dashed var(--border);}
+.help.note strong{color:var(--white);}
+
+/* COMPARE ESTOQUE/FLUXO */
+.model-compare{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--border);border-radius:10px;overflow:hidden;margin-top:18px;}
+.compare-col{background:rgba(123,47,255,.04);padding:18px 19px;transition:background .15s;}
+.compare-col[data-active="true"]{background:rgba(0,212,255,.06);}
+.compare-head{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:14px;margin-bottom:8px;color:var(--white);}
+.compare-col[data-active="true"] .compare-head{color:var(--cyan);}
+.compare-def{font-size:12px;color:var(--dim);line-height:1.55;margin:0 0 14px;}
+.compare-ex-label{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:0 0 6px;}
+.compare-list{list-style:none;margin:0 0 14px;padding:0;}
+.compare-list:last-child{margin-bottom:0;}
+.compare-list li{font-size:12px;color:var(--muted);padding:4px 0 4px 14px;position:relative;}
+.compare-list li::before{content:"–";position:absolute;left:0;color:var(--dim);}
+@media (max-width:640px){.model-compare{grid-template-columns:1fr;}}
+
+/* FIELDS */
+.field-row{display:flex;flex-wrap:wrap;gap:22px;margin-bottom:22px;}
+.field{flex:1 1 220px;}
+.field label{display:block;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:7px;}
+.field .unit-input{position:relative;}
+input[type="text"],input[type="number"],select{width:100%;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:600;color:var(--white);background:rgba(123,47,255,.07);border:1px solid var(--border);border-radius:6px;padding:10px 12px;outline:none;}
+select{cursor:pointer;}
+select option{background:#060060;}
+input:focus,select:focus{border-color:var(--bordm);}
+.unit-input .prefix{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--dim);pointer-events:none;font-weight:700;}
+.unit-input input{padding-left:32px;}
+.unit-input .suffix{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--dim);pointer-events:none;}
+
+/* MONTH GRID */
+.month-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px;}
+.month-cell{text-align:center;}
+.month-cell .m-label{font-size:10px;color:var(--dim);margin-bottom:5px;display:block;font-weight:700;letter-spacing:.05em;text-transform:uppercase;}
+.month-cell input{text-align:center;padding:8px 4px;font-size:13px;}
+.grid-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:0 0 10px;}
+.grid-block{margin-bottom:20px;}
+.grid-block:last-child{margin-bottom:0;}
+
+/* FUNNEL EDITOR */
+.funnel-editor{margin-top:4px;}
+.top-add-row{display:flex;justify-content:center;margin-bottom:6px;}
+.stage-row{display:flex;align-items:center;gap:10px;background:rgba(123,47,255,.06);border:1px solid var(--border);border-radius:8px;padding:10px 12px;}
+.stage-move{display:flex;flex-direction:column;gap:2px;flex:none;}
+.stage-move button{width:22px;height:18px;font-size:10px;line-height:1;border:1px solid var(--border);background:rgba(123,47,255,.08);color:var(--dim);cursor:pointer;border-radius:3px;padding:0;}
+.stage-move button:hover{background:rgba(0,212,255,.1);color:var(--cyan);}
+.stage-move button:disabled{opacity:.25;cursor:default;}
+.stage-name{flex:1;min-width:0;font-weight:700;font-size:13.5px;background:rgba(123,47,255,.05);}
+.stage-badge{flex:none;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--cyan);background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.25);border-radius:20px;padding:3px 10px;white-space:nowrap;}
+.stage-del{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--border);background:none;color:var(--dim);cursor:pointer;font-size:13px;line-height:1;transition:color .15s,background .15s,border-color .15s;}
+.stage-del:hover{background:var(--dbg);color:var(--danger);border-color:rgba(255,107,107,.35);}
+.stage-del:disabled{opacity:.2;cursor:default;}
+.gap-row{display:flex;align-items:center;gap:10px;padding:9px 4px 9px 30px;}
+.gap-line{flex:none;width:2px;align-self:stretch;background:var(--border);margin-left:9px;}
+.gap-mid{flex:1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.gap-rate{display:flex;align-items:center;gap:6px;}
+.gap-rate span.arrow{font-size:11px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.05em;}
+.gap-rate .rate-input{width:76px;position:relative;}
+.gap-rate .rate-input input{text-align:right;padding:7px 22px 7px 8px;font-size:12.5px;font-weight:700;background:rgba(123,47,255,.05);}
+.gap-rate .rate-input span.pct{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--dim);}
+.gap-loss{font-size:11px;color:var(--danger);font-weight:600;}
+.gap-add{flex:none;width:24px;height:24px;border-radius:50%;border:1px dashed var(--border);background:none;color:var(--dim);cursor:pointer;font-size:14px;line-height:1;margin-left:auto;transition:all .15s;}
+.gap-add:hover{background:rgba(0,212,255,.1);color:var(--cyan);border-color:rgba(0,212,255,.4);border-style:solid;}
+
+/* TOGGLE SWITCH */
+.cap-toggle-row{display:flex;align-items:center;justify-content:space-between;padding:2px 0 20px;}
+.cap-toggle-row .toggle-label{font-size:13px;font-weight:600;color:var(--muted);}
+.toggle{position:relative;width:38px;height:22px;flex:none;}
+.toggle input{opacity:0;width:0;height:0;}
+.slider{position:absolute;cursor:pointer;inset:0;background:rgba(123,47,255,.2);border-radius:22px;transition:.25s;}
+.slider:before{position:absolute;content:'';height:16px;width:16px;left:3px;bottom:3px;background:white;border-radius:50%;transition:.25s;}
+.toggle input:checked+.slider{background:var(--purple);}
+.toggle input:checked+.slider:before{transform:translateX(16px);}
+.cap-body{display:none;}
+.cap-body.on{display:block;}
+.cap-single{max-width:260px;margin-bottom:18px;}
+
+/* SUMMARY KPI ROW */
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--border);border-radius:10px;overflow:hidden;margin-bottom:26px;}
+.summary .box{background:var(--cbg);padding:17px 18px;}
+.summary .box .k{font-size:10px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;}
+.summary .box .v{font-family:'Bricolage Grotesque',sans-serif;font-size:22px;font-weight:800;line-height:1;color:var(--white);}
+.summary .box.check .v{font-size:14px;}
+.selo{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:30px;font-size:11.5px;font-weight:700;}
+.selo.ok{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.35);color:var(--green);}
+.selo.bad{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.35);color:var(--danger);}
+
+/* FUNNEL VISUAL */
+.funnel{margin-bottom:30px;}
+.funnel-row{display:flex;align-items:center;gap:14px;margin-bottom:9px;}
+.funnel-label{flex:0 0 140px;font-size:12px;font-weight:600;color:var(--muted);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.funnel-bar-track{flex:1;background:rgba(123,47,255,.08);border-radius:3px;overflow:hidden;height:26px;position:relative;}
+.funnel-bar{height:100%;background:linear-gradient(90deg,var(--ps),var(--cyan));border-radius:3px;transition:width .25s ease;}
+.funnel-val{flex:0 0 96px;font-family:'Bricolage Grotesque',sans-serif;font-size:12.5px;font-weight:700;text-align:left;color:var(--white);}
+
+/* TABLE */
+.table-scroll{overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--cbg);}
+table{border-collapse:collapse;width:100%;min-width:900px;font-size:12.5px;}
+thead tr{background:rgba(123,47,255,.1);}
+thead th{font-weight:700;text-align:right;padding:10px 11px;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);border-bottom:1px solid var(--border);position:sticky;top:0;background:#0a0080;}
+thead th:first-child{text-align:left;position:sticky;left:0;z-index:2;}
+tbody th{text-align:left;padding:9px 11px;font-weight:700;font-size:12.5px;color:var(--white);background:#0a0080;position:sticky;left:0;border-right:1px solid var(--border);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis;}
+tbody td{text-align:right;padding:9px 11px;border-bottom:1px solid rgba(123,47,255,.08);white-space:nowrap;color:var(--muted);font-weight:500;}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:none;}
+tbody tr:hover td{background:rgba(123,47,255,.06);}
+tbody tr.total-row th,tbody tr.total-row td{border-top:1px solid var(--bordm);font-weight:800;background:rgba(0,212,255,.06);color:var(--white);}
+tbody tr.accent-row th,tbody tr.accent-row td{border-top:1px solid var(--border);font-weight:700;background:rgba(123,47,255,.1);color:var(--white);}
+td.over{color:var(--danger);font-weight:700;}
+td.over::after{content:" ⚠";font-size:11px;}
+td.dim{color:var(--dim);}
+.legend{font-size:11.5px;color:var(--dim);margin-top:10px;}
+
+footer{text-align:center;font-size:11.5px;color:var(--dim);margin-top:36px;}
+
+@media (max-width:640px){
+  .field-row{gap:14px;}
+  .card{padding:20px 16px 22px;}
+  .step-sub{margin-left:0;}
+  .funnel-label{flex-basis:100px;font-size:11px;}
+  .summary{grid-template-columns:1fr;}
+}
+@media (prefers-reduced-motion:reduce){.funnel-bar,.btn-add,.seg button{transition:none;}}
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="wrap">
+
+  <header class="hero">
+    <p class="eyebrow">Ferramenta de planejamento comercial · fost</p>
+    <h1>Desdobre a meta do ano em meta do mês</h1>
+    <p class="lede">Escolha o tipo de meta, ajuste o calendário, o churn e o funil (do seu jeito) — o resto é calculado sozinho: meta por mês, por etapa, por headcount e por safra.</p>
+    <div class="hero-actions">
+      <button class="btn-sec" data-preset="clientes">Exemplo: 264 clientes no ano</button>
+      <button class="btn-sec" data-preset="receita">Exemplo: R$5MM de faturamento no ano</button>
+      <button class="btn-add" id="btnExport">⬇ Baixar planilha (.xlsx) com fórmulas</button>
+    </div>
+    <p id="xlsx-status"></p>
+  </header>
+
+  <!-- STEP 1 -->
+  <section class="card">
+    <div class="step-head"><div class="step-head-left"><span class="step-num">1</span><h2>O que representa a sua meta?</h2></div></div>
+    <div class="seg-row">
+      <div class="seg-group">
+        <span class="seg-label">Unidade</span>
+        <div class="seg" id="seg-unidade">
+          <button data-val="clientes" aria-pressed="true">Quantidade de clientes</button>
+          <button data-val="receita" aria-pressed="false">Receita (R$)</button>
+        </div>
+      </div>
+      <div class="seg-group">
+        <span class="seg-label">O número do ano representa</span>
+        <div class="seg" id="seg-modelo">
+          <button data-val="estoque" aria-pressed="true">Estoque <span class="seg-sub">saldo em dez</span></button>
+          <button data-val="fluxo" aria-pressed="false">Fluxo <span class="seg-sub">soma do ano</span></button>
+        </div>
+      </div>
+    </div>
+    <p class="help" id="modelo-help"></p>
+
+    <div class="model-compare" id="model-compare">
+      <div class="compare-col" data-col="estoque">
+        <div class="compare-head">Estoque</div>
+        <p class="compare-def">A meta é um saldo que precisa estar "vivo" em 31/dez. Quem entra cedo no ano sofre mais rodadas de churn até lá — por isso a meta bruta de cada mês é maior que a líquida.</p>
+        <p class="compare-ex-label">Tipo de empresa</p>
+        <ul class="compare-list">
+          <li>SaaS / software por assinatura</li>
+          <li>Clubes de assinatura, streaming</li>
+          <li>Telecom, ISP, TV por assinatura</li>
+          <li>Seguros (apólices em vigor)</li>
+          <li>Academias e planos recorrentes</li>
+        </ul>
+        <p class="compare-ex-label">Métrica típica</p>
+        <ul class="compare-list">
+          <li>ARR / MRR de saída</li>
+          <li>Base de clientes ou assinantes ativos</li>
+          <li>AUM (fundos de investimento)</li>
+          <li>Prêmio anualizado em vigor</li>
+        </ul>
+      </div>
+      <div class="compare-col" data-col="fluxo">
+        <div class="compare-head">Fluxo</div>
+        <p class="compare-def">A meta é a soma de tudo que aconteceu ao longo do ano. Quem entra cedo é contado em mais meses — por isso a meta bruta de cada mês é bem menor que a soma anual.</p>
+        <p class="compare-ex-label">Tipo de empresa</p>
+        <ul class="compare-list">
+          <li>Varejo e e-commerce</li>
+          <li>Indústria e distribuição</li>
+          <li>Agências e consultorias por projeto</li>
+          <li>Incorporadoras (VGV vendido no ano)</li>
+          <li>Serviços pontuais (jurídico, eventos)</li>
+        </ul>
+        <p class="compare-ex-label">Métrica típica</p>
+        <ul class="compare-list">
+          <li>Faturamento total / receita reconhecida do ano</li>
+          <li>Volume de vendas ou unidades no ano</li>
+          <li>GMV do ano</li>
+          <li>Nº de contratos fechados no ano</li>
+        </ul>
+      </div>
+    </div>
+    <p class="help note">Atenção: até uma empresa de SaaS usa os dois — ARR de saída é <strong>estoque</strong>, mas "receita reconhecida no ano" pro financeiro/board é <strong>fluxo</strong>. O que decide não é o setor, é a pergunta: "isso é um saldo que existe hoje, ou é uma soma de tudo que aconteceu no período?"</p>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="card">
+    <div class="step-head"><div class="step-head-left"><span class="step-num">2</span><h2>Meta, calendário e churn</h2></div></div>
+    <div class="field-row">
+      <div class="field">
+        <label for="metaAnual">Meta anual</label>
+        <div class="unit-input">
+          <span class="prefix" id="metaPrefix"></span>
+          <input type="text" inputmode="decimal" id="metaAnual" value="264">
+        </div>
+      </div>
+      <div class="field">
+        <label for="churnInput">Churn médio mensal</label>
+        <div class="unit-input">
+          <input type="text" inputmode="decimal" id="churnInput" value="0,5">
+          <span class="suffix">%</span>
+        </div>
+      </div>
+    </div>
+    <div class="grid-block">
+      <p class="grid-title">Dias úteis por mês (edite com o calendário real da empresa)</p>
+      <div class="month-grid" id="grid-dias"></div>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="card">
+    <div class="step-head">
+      <div class="step-head-left"><span class="step-num">3</span><h2>Etapas e taxas de conversão do funil</h2></div>
+      <button class="link-btn" id="resetFunil">restaurar etapas padrão</button>
+    </div>
+    <p class="step-sub">Adicione, remova, edite ou reordene as etapas com os botões ▲▼ + − . A última etapa da lista é sempre a que representa sua meta anual. O cálculo caminha de trás pra frente: parte da última etapa e divide pela taxa de conversão até chegar na primeira.</p>
+    <div class="top-add-row">
+      <button class="gap-add" id="addTop" title="Adicionar etapa no topo">+</button>
+    </div>
+    <div class="funnel-editor" id="funnel-editor"></div>
+  </section>
+
+  <!-- STEP 4 -->
+  <section class="card">
+    <div class="step-head"><div class="step-head-left"><span class="step-num">4</span><h2>Capacidade do time <span class="opt">(opcional)</span></h2></div></div>
+    <div class="cap-toggle-row">
+      <span class="toggle-label">Checar se o volume necessário cabe no headcount disponível</span>
+      <label class="toggle"><input type="checkbox" id="capToggle"><span class="slider"></span></label>
+    </div>
+    <div class="cap-body" id="cap-body">
+      <div class="field-row" id="ticketMedioWrap" style="display:none">
+        <div class="field cap-single">
+          <label for="ticketMedio">Ticket médio (R$ por negócio)</label>
+          <input type="text" inputmode="decimal" id="ticketMedio" value="20000">
+        </div>
+      </div>
+      <p class="help" id="ticketMedioHelp" style="display:none"></p>
+      <div class="grid-block">
+        <p class="grid-title">Time 1 — Headcount por mês</p>
+        <div class="month-grid" id="grid-hcpv"></div>
+      </div>
+      <div class="field-row">
+        <div class="field cap-single">
+          <label for="capPV">Capacidade / dia / HC</label>
+          <input type="text" inputmode="decimal" id="capPV" value="20">
+        </div>
+        <div class="field cap-single">
+          <label for="capStagePV">Etapa controlada por esse time</label>
+          <select id="capStagePV"></select>
+        </div>
+      </div>
+      <div class="grid-block">
+        <p class="grid-title">Time 2 — Headcount por mês</p>
+        <div class="month-grid" id="grid-hcvendas"></div>
+      </div>
+      <div class="field-row">
+        <div class="field cap-single">
+          <label for="capVendas">Capacidade / dia / HC</label>
+          <input type="text" inputmode="decimal" id="capVendas" value="4">
+        </div>
+        <div class="field cap-single">
+          <label for="capStageVendas">Etapa controlada por esse time</label>
+          <select id="capStageVendas"></select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 5 -->
+  <section class="card">
+    <div class="step-head"><div class="step-head-left"><span class="step-num">5</span><h2>Resultado por mês e etapa</h2></div></div>
+
+    <div class="summary">
+      <div class="box">
+        <div class="k" id="sum-meta-k">Meta anual</div>
+        <div class="v" id="sum-meta">—</div>
+      </div>
+      <div class="box">
+        <div class="k" id="sum-target-k">Meta da 1ª etapa</div>
+        <div class="v" id="sum-target">—</div>
+      </div>
+      <div class="box check">
+        <div class="k">Conferência</div>
+        <div class="v"><span class="selo ok" id="sum-check">—</span></div>
+      </div>
+    </div>
+
+    <div class="funnel" id="funnel-visual"></div>
+
+    <div class="table-scroll">
+      <table id="result-table"></table>
+    </div>
+    <p class="legend" id="table-legend"></p>
+  </section>
+
+  <!-- STEP 6 -->
+  <section class="card">
+    <div class="step-head"><div class="step-head-left"><span class="step-num">6</span><h2>Meta por safra (cohort)</h2></div></div>
+    <p class="step-sub">Cada linha é o mês em que a meta foi fechada — a coluna "M0" mostra o valor de fechamento daquela safra; as colunas seguintes mostram o quanto ainda resta dela em cada mês, já com o churn aplicado.</p>
+    <div class="table-scroll">
+      <table id="cohort-table"></table>
+    </div>
+    <p class="legend" id="cohort-legend"></p>
+  </section>
+
+  <footer>Ajuste qualquer campo acima — tudo recalcula automaticamente. · fost</footer>
+</div>
+
+<script>
+(function(){
+  const MESES = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+  const DEFAULT_DIAS = [22,20,22,22,21,22,23,21,22,22,21,23];
+
+  function defaultEtapas(){
+    return [
+      {id:1,label:'Target'},{id:2,label:'Prospecção'},{id:3,label:'Qualificação'},
+      {id:4,label:'Agendamento'},{id:5,label:'Realizadas'},{id:6,label:'Proposta'},
+      {id:7,label:'Negociação'},{id:8,label:'Implantação'},{id:9,label:'Ganho'}
+    ];
+  }
+  function defaultTaxas(){ return [0.85,0.20,0.60,0.75,0.70,0.60,0.44,0.88]; }
+
+  let state = {
+    unidade:'clientes',
+    modelo:'estoque',
+    metaAnual:264,
+    churn:0.005,
+    diasUteis: DEFAULT_DIAS.slice(),
+    etapas: defaultEtapas(),
+    taxas: defaultTaxas(),
+    _nextId: 10,
+    capAtivo:false,
+    hcPV: [4,4,4,4,4,4,4,4,4,4,4,5],
+    capPV:20,
+    capStageIdxPV:1,
+    hcVendas:[3,3,3,3,5,5,5,5,5,5,5,5],
+    capVendas:4,
+    capStageIdxVendas:4,
+    ticketMedio:20000
+  };
+
+  const PRESETS = {
+    clientes: { unidade:'clientes', modelo:'estoque', metaAnual:264, churn:0.005 },
+    receita: { unidade:'receita', modelo:'fluxo', metaAnual:5000000, churn:0.012 }
+  };
+
+  // ================= math =================
+  function pesos(dias){ const t = dias.reduce((a,b)=>a+b,0); return dias.map(d=>d/(t||1)); }
+
+  function calcM0(){
+    const w = pesos(state.diasUteis);
+    const c = state.churn;
+    const M0 = new Array(12).fill(0);
+    if(state.modelo==='estoque'){
+      for(let m=0;m<12;m++){
+        const liquida = state.metaAnual*w[m];
+        const restante = 11-m;
+        const fator = c>0 ? 1/Math.pow(1-c, restante) : 1;
+        M0[m] = liquida*fator;
+      }
+    } else {
+      const S = [];
+      let denom=0;
+      for(let m=0;m<12;m++){
+        const n = 12-m;
+        const s = c>0 ? (1-Math.pow(1-c,n))/c : n;
+        S.push(s);
+        denom += w[m]*s;
+      }
+      const C = denom>0 ? state.metaAnual/denom : 0;
+      for(let m=0;m<12;m++) M0[m] = C*w[m];
+      state._S = S;
+    }
+    return M0;
+  }
+
+  function calcFunilGeneric(M0){
+    const n = state.etapas.length;
+    const valores = new Array(n);
+    valores[n-1] = M0;
+    for(let i=n-2;i>=0;i--){
+      const rate = state.taxas[i];
+      valores[i] = valores[i+1].map(v => rate>0 ? v/rate : 0);
+    }
+    return valores;
+  }
+
+  function calcCapacidade(){
+    const capPVmes = state.diasUteis.map((d,m)=> d*state.capPV*state.hcPV[m]);
+    const capVendasMes = state.diasUteis.map((d,m)=> d*state.capVendas*state.hcVendas[m]);
+    return { capPVmes, capVendasMes };
+  }
+
+  function calcCohort(M0){
+    const c = state.churn;
+    const matrix = [];
+    for(let j=0;j<12;j++){
+      const row = new Array(12).fill(null);
+      for(let m=j;m<12;m++){ row[m] = M0[j]*Math.pow(1-c, m-j); }
+      matrix.push(row);
+    }
+    const totalMes = new Array(12).fill(0);
+    for(let m=0;m<12;m++){ for(let j=0;j<=m;j++){ totalMes[m]+=matrix[j][m]; } }
+    let acumulado;
+    if(state.modelo==='fluxo'){
+      acumulado = new Array(12).fill(0);
+      let running=0;
+      for(let m=0;m<12;m++){ running+=totalMes[m]; acumulado[m]=running; }
+    } else {
+      acumulado = totalMes.slice();
+    }
+    return { matrix, totalMes, acumulado };
+  }
+
+  function verificacao(M0){
+    const c = state.churn;
+    if(state.modelo==='estoque'){
+      let sum=0; for(let m=0;m<12;m++){ sum += M0[m]*Math.pow(1-c, 11-m); } return sum;
+    }
+    let sum=0; const S = state._S || []; for(let m=0;m<12;m++){ sum += M0[m]*(S[m]||0); } return sum;
+  }
+
+  function sum(arr){ return arr.reduce((a,b)=>a+b,0); }
+
+  function toVolume(v){
+    if(state.unidade==='receita' && state.ticketMedio>0) return v/state.ticketMedio;
+    return v;
+  }
+
+  // ================= formatting =================
+  function fmt(v){
+    if(v===null||v===undefined) return '';
+    if(state.unidade==='receita') return 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+    return Math.round(v).toLocaleString('pt-BR');
+  }
+  function fmtCompact(v){
+    if(state.unidade==='receita'){
+      if(Math.abs(v) >= 1000000) return 'R$ ' + (v/1000000).toFixed(2).replace('.', ',') + 'MM';
+      if(Math.abs(v) >= 1000) return 'R$ ' + (v/1000).toFixed(0) + 'k';
+      return 'R$ ' + Math.round(v);
+    }
+    return Math.round(v).toLocaleString('pt-BR');
+  }
+
+  // ================= generic UI helpers =================
+  function buildMonthGrid(container, idPrefix, values, onChange){
+    container.innerHTML = '';
+    MESES.forEach((m,i)=>{
+      const cell = document.createElement('div');
+      cell.className = 'month-cell';
+      cell.innerHTML = `<span class="m-label">${m}</span><input type="text" inputmode="decimal" id="${idPrefix}-${i}" value="${values[i]}">`;
+      container.appendChild(cell);
+    });
+    container.querySelectorAll('input').forEach((inp,i)=>{
+      inp.addEventListener('input', ()=>{
+        const v = parseFloat(inp.value.replace(',','.'));
+        if(!isNaN(v)) { onChange(i, v); renderResults(); }
+      });
+    });
+  }
+
+  function setSeg(groupId, val){
+    document.querySelectorAll(`#${groupId} button`).forEach(b=>{
+      b.setAttribute('aria-pressed', b.dataset.val === val ? 'true' : 'false');
+    });
+  }
+
+  function applyPreset(name){
+    const p = PRESETS[name];
+    state.unidade = p.unidade; state.modelo = p.modelo; state.metaAnual = p.metaAnual; state.churn = p.churn;
+    document.getElementById('metaAnual').value = state.metaAnual;
+    document.getElementById('churnInput').value = (state.churn*100).toFixed(1).replace('.',',');
+    setSeg('seg-unidade', state.unidade);
+    setSeg('seg-modelo', state.modelo);
+    renderResults();
+  }
+
+  // ================= funnel editor (structural) =================
+  function clampCapIdx(){
+    const n = state.etapas.length;
+    state.capStageIdxPV = Math.min(Math.max(state.capStageIdxPV,0), n-1);
+    state.capStageIdxVendas = Math.min(Math.max(state.capStageIdxVendas,0), n-1);
+  }
+
+  function buildFunnelEditor(){
+    const wrap = document.getElementById('funnel-editor');
+    wrap.innerHTML = '';
+    const n = state.etapas.length;
+    state.etapas.forEach((et, i)=>{
+      const stageDiv = document.createElement('div');
+      stageDiv.className = 'stage-row';
+      stageDiv.innerHTML = `
+        <div class="stage-move">
+          <button class="mv-up" ${i===0?'disabled':''} title="Mover para cima">▲</button>
+          <button class="mv-down" ${i===n-1?'disabled':''} title="Mover para baixo">▼</button>
+        </div>
+        <input type="text" class="stage-name" value="${et.label}">
+        ${i===0 ? '<span class="stage-badge">topo do funil</span>' : ''}
+        ${i===n-1 ? '<span class="stage-badge">meta anual</span>' : ''}
+        <button class="stage-del" ${n<=2?'disabled':''} title="Excluir etapa">✕</button>`;
+      wrap.appendChild(stageDiv);
+
+      stageDiv.querySelector('.stage-name').addEventListener('input', (e)=>{
+        state.etapas[i].label = e.target.value;
+        rebuildCapacitySelectors();
+        renderResults();
+      });
+      stageDiv.querySelector('.mv-up').addEventListener('click', ()=> moveStage(i,-1));
+      stageDiv.querySelector('.mv-down').addEventListener('click', ()=> moveStage(i,1));
+      stageDiv.querySelector('.stage-del').addEventListener('click', ()=> deleteStage(i));
+
+      if(i < n-1){
+        const gapDiv = document.createElement('div');
+        gapDiv.className = 'gap-row';
+        const rate = state.taxas[i];
+        gapDiv.innerHTML = `
+          <div class="gap-line"></div>
+          <div class="gap-mid">
+            <div class="gap-rate">
+              <span class="arrow">taxa</span>
+              <div class="rate-input"><input type="text" inputmode="decimal" value="${(rate*100).toFixed(0)}"><span class="pct">%</span></div>
+            </div>
+            <span class="gap-loss">perda: ${((1-rate)*100).toFixed(0)}%</span>
+            <button class="gap-add" title="Inserir etapa aqui">+</button>
+          </div>`;
+        wrap.appendChild(gapDiv);
+        const rateInput = gapDiv.querySelector('.rate-input input');
+        const lossSpan = gapDiv.querySelector('.gap-loss');
+        rateInput.addEventListener('input', (e)=>{
+          const v = parseFloat(e.target.value.replace(',','.'));
+          if(!isNaN(v)){
+            state.taxas[i] = Math.max(0.0001, v/100);
+            lossSpan.textContent = 'perda: ' + Math.max(0,(100-v)).toFixed(0) + '%';
+            renderResults();
+          }
+        });
+        gapDiv.querySelector('.gap-add').addEventListener('click', ()=> addStageAtGap(i));
+      }
+    });
+  }
+
+  function rebuildCapacitySelectors(){
+    clampCapIdx();
+    const selPV = document.getElementById('capStagePV');
+    const selVendas = document.getElementById('capStageVendas');
+    [selPV, selVendas].forEach(sel=>{
+      const cur = sel === selPV ? state.capStageIdxPV : state.capStageIdxVendas;
+      sel.innerHTML = state.etapas.map((et,i)=>`<option value="${i}" ${i===cur?'selected':''}>${et.label}</option>`).join('');
+    });
+  }
+
+  function shiftCapIdxOnInsert(insertAt){
+    if(state.capStageIdxPV >= insertAt) state.capStageIdxPV++;
+    if(state.capStageIdxVendas >= insertAt) state.capStageIdxVendas++;
+  }
+  function adjustCapIdxOnDelete(idx){
+    if(state.capStageIdxPV === idx) state.capStageIdxPV = Math.max(0, idx-1);
+    else if(state.capStageIdxPV > idx) state.capStageIdxPV--;
+    if(state.capStageIdxVendas === idx) state.capStageIdxVendas = Math.max(0, idx-1);
+    else if(state.capStageIdxVendas > idx) state.capStageIdxVendas--;
+  }
+  function swapCapIdxOnMove(i,j){
+    if(state.capStageIdxPV===i) state.capStageIdxPV=j; else if(state.capStageIdxPV===j) state.capStageIdxPV=i;
+    if(state.capStageIdxVendas===i) state.capStageIdxVendas=j; else if(state.capStageIdxVendas===j) state.capStageIdxVendas=i;
+  }
+
+  function addStageAtTop(){
+    state.etapas.unshift({id: state._nextId++, label:'Nova etapa'});
+    state.taxas.unshift(0.5);
+    shiftCapIdxOnInsert(0);
+    buildFunnelEditor(); rebuildCapacitySelectors(); renderResults();
+  }
+  function addStageAtGap(i){
+    state.etapas.splice(i+1, 0, {id: state._nextId++, label:'Nova etapa'});
+    const oldRate = state.taxas[i];
+    state.taxas.splice(i, 1, oldRate, 0.5);
+    shiftCapIdxOnInsert(i+1);
+    buildFunnelEditor(); rebuildCapacitySelectors(); renderResults();
+  }
+  function deleteStage(i){
+    const n = state.etapas.length;
+    if(n<=2) return;
+    if(i===0){ state.etapas.splice(0,1); state.taxas.splice(0,1); }
+    else if(i===n-1){ state.etapas.splice(i,1); state.taxas.splice(i-1,1); }
+    else{ const merged = state.taxas[i-1]*state.taxas[i]; state.taxas.splice(i-1,2,merged); state.etapas.splice(i,1); }
+    adjustCapIdxOnDelete(i);
+    buildFunnelEditor(); rebuildCapacitySelectors(); renderResults();
+  }
+  function moveStage(i, dir){
+    const j = i+dir;
+    if(j<0 || j>=state.etapas.length) return;
+    const tmp = state.etapas[i]; state.etapas[i]=state.etapas[j]; state.etapas[j]=tmp;
+    swapCapIdxOnMove(i,j);
+    buildFunnelEditor(); rebuildCapacitySelectors(); renderResults();
+  }
+  function resetFunil(){
+    state.etapas = defaultEtapas();
+    state.taxas = defaultTaxas();
+    state.capStageIdxPV = 1; state.capStageIdxVendas = 4;
+    buildFunnelEditor(); rebuildCapacitySelectors(); renderResults();
+  }
+
+  // ================= results rendering =================
+  function renderModeloHelp(){
+    const el = document.getElementById('modelo-help');
+    el.textContent = state.modelo==='estoque'
+      ? 'Estoque selecionado: a meta é quanto precisa estar "vivo" no fim do ano. A meta de cada mês é ajustada pra compensar as rodadas de churn que faltam até dezembro.'
+      : 'Fluxo selecionado: a meta é a soma de tudo que entrou ao longo do ano. A meta de cada mês é ajustada pra aproveitar o efeito de ser contado em vários meses.';
+    document.querySelectorAll('.compare-col').forEach(col=>{
+      col.setAttribute('data-active', col.dataset.col === state.modelo ? 'true' : 'false');
+    });
+  }
+
+  function renderMetaField(){
+    document.getElementById('metaPrefix').textContent = state.unidade==='receita' ? 'R$' : '#';
+  }
+
+  function updateTicketMedioVisibility(){
+    const show = state.unidade==='receita';
+    document.getElementById('ticketMedioWrap').style.display = show ? '' : 'none';
+    const helpEl = document.getElementById('ticketMedioHelp');
+    helpEl.style.display = show ? '' : 'none';
+    if(show){
+      helpEl.textContent = 'A capacidade do time é medida em ações/dia (uma contagem), mas a etapa controlada está em R$ nesse modelo. O ticket médio converte R$ em quantidade de negócios antes de comparar com a capacidade.';
+    }
+  }
+
+  function renderSummary(M0, valores){
+    const n = state.etapas.length;
+    document.getElementById('sum-meta-k').textContent = 'Meta anual (' + state.etapas[n-1].label + ')';
+    document.getElementById('sum-target-k').textContent = 'Meta de ' + state.etapas[0].label + ' no ano';
+    document.getElementById('sum-meta').textContent = fmt(sum(M0));
+    document.getElementById('sum-target').textContent = fmt(sum(valores[0]));
+    const v = verificacao(M0);
+    const diff = Math.abs(v - state.metaAnual);
+    const ok = diff < Math.max(1, state.metaAnual*0.0005);
+    const selo = document.getElementById('sum-check');
+    selo.className = 'selo ' + (ok ? 'ok' : 'bad');
+    selo.textContent = ok ? `✓ Confere — soma dá ${fmt(v)}` : `⚠ Confira: soma deu ${fmt(v)}`;
+  }
+
+  function renderFunnelVisual(valores){
+    const totals = valores.map(arr=> sum(arr));
+    const max = totals[0] || 1;
+    const el = document.getElementById('funnel-visual');
+    el.innerHTML = state.etapas.map((et,i)=>{
+      const val = totals[i];
+      const pct = Math.max(2, (val/max)*100);
+      const opacity = Math.max(0.4, (1 - i*0.06)).toFixed(2);
+      return `<div class="funnel-row">
+        <div class="funnel-label" title="${et.label}">${et.label}</div>
+        <div class="funnel-bar-track"><div class="funnel-bar" style="width:${pct}%; opacity:${opacity}"></div></div>
+        <div class="funnel-val">${fmtCompact(val)}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderTable(valores, cap){
+    const table = document.getElementById('result-table');
+    const capOn = state.capAtivo;
+    const thead = '<thead><tr><th>Etapa</th>' + MESES.map(m=>`<th>${m}</th>`).join('') + '<th>Ano</th></tr></thead>';
+    const rows = state.etapas.map((et,i)=>{
+      const arr = valores[i];
+      const cells = arr.map((v,m)=>{
+        let cls = '';
+        if(capOn && i===state.capStageIdxPV && toVolume(v) > cap.capPVmes[m]) cls=' class="over"';
+        if(capOn && i===state.capStageIdxVendas && toVolume(v) > cap.capVendasMes[m]) cls=' class="over"';
+        return `<td${cls} title="${cls ? 'Acima da capacidade do time nesse mês' : ''}">${fmt(v)}</td>`;
+      }).join('');
+      return `<tr><th title="${et.label}">${et.label}</th>${cells}<td>${fmt(sum(arr))}</td></tr>`;
+    }).join('');
+    table.innerHTML = thead + '<tbody>' + rows + '</tbody>';
+    const convNote = state.unidade==='receita' ? ` (valores em R$ convertidos em volume ÷ ticket médio de ${fmt(state.ticketMedio)} antes de comparar com a capacidade)` : '';
+    document.getElementById('table-legend').textContent = capOn
+      ? `⚠ = volume necessário acima da capacidade do time naquele mês (${state.etapas[state.capStageIdxPV].label} limitada pelo Time 1; ${state.etapas[state.capStageIdxVendas].label} limitada pelo Time 2)${convNote}.`
+      : 'Ative a checagem de capacidade no passo 4 para ver alertas de estouro por mês.';
+  }
+
+  function renderCohort(M0){
+    const {matrix, totalMes, acumulado} = calcCohort(M0);
+    const table = document.getElementById('cohort-table');
+    const thead = '<thead><tr><th>Safra</th><th>M0</th>' + MESES.map(m=>`<th>${m}</th>`).join('') + '</tr></thead>';
+    const rows = MESES.map((m,j)=>{
+      const cells = MESES.map((_,mm)=>{
+        if(mm<j) return '<td class="dim">—</td>';
+        return `<td>${fmt(matrix[j][mm])}</td>`;
+      }).join('');
+      return `<tr><th>${m}</th><td>${fmt(M0[j])}</td>${cells}</tr>`;
+    }).join('');
+    const totalRow = `<tr class="accent-row"><th>Total do mês</th><td class="dim">—</td>${totalMes.map(v=>`<td>${fmt(v)}</td>`).join('')}</tr>`;
+    const acumRow = `<tr class="total-row"><th>Acumulado</th><td class="dim">—</td>${acumulado.map(v=>`<td>${fmt(v)}</td>`).join('')}</tr>`;
+    table.innerHTML = thead + '<tbody>' + rows + totalRow + acumRow + '</tbody>';
+    document.getElementById('cohort-legend').textContent = state.modelo==='estoque'
+      ? '"Total do mês" e "Acumulado" são a mesma coisa aqui: o saldo de todas as safras somadas, vivo naquele mês. Em dezembro, bate com a meta anual.'
+      : '"Total do mês" é só o que foi reconhecido naquele mês específico (todas as safras ativas somadas). "Acumulado" soma tudo desde janeiro — em dezembro, bate com a meta anual.';
+  }
+
+  function renderResults(){
+    renderModeloHelp();
+    renderMetaField();
+    updateTicketMedioVisibility();
+    const M0 = calcM0();
+    const valores = calcFunilGeneric(M0);
+    const cap = calcCapacidade();
+    renderSummary(M0, valores);
+    renderFunnelVisual(valores);
+    renderTable(valores, cap);
+    renderCohort(M0);
+  }
+
+  // ================= export to Excel (with live formulas) =================
+  function fmtCode(){ return state.unidade==='receita' ? '"R$" #,##0' : '#,##0'; }
+
+  function exportExcel(){
+    const statusEl = document.getElementById('xlsx-status');
+    try{
+      if(typeof XLSX === 'undefined') throw new Error('Biblioteca de planilha não carregou (verifique sua conexão) — tente recarregar a página.');
+      statusEl.className=''; statusEl.textContent = 'Gerando planilha...';
+
+      const M0 = calcM0();
+      const valores = calcFunilGeneric(M0);
+      const cap = calcCapacidade();
+      const vfmt = fmtCode();
+      const wb = XLSX.utils.book_new();
+
+      const cellRef = (col,row) => XLSX.utils.encode_cell({r:row-1,c:col-1});
+      function put(ws, col, row, v, opts){
+        opts = opts||{};
+        const ref = cellRef(col,row);
+        const cell = {};
+        if(opts.f) cell.f = opts.f;
+        if(typeof v === 'string' && !opts.num){ cell.t='s'; cell.v=v; }
+        else { cell.t='n'; cell.v = (v===null||v===undefined)?0:v; }
+        if(opts.z) cell.z = opts.z;
+        ws[ref] = cell;
+      }
+
+      // ---------- SHEET: Resumo ----------
+      const ws1 = {};
+      put(ws1,1,1,'Desdobramento de Meta — Resumo');
+      put(ws1,1,3,'Unidade'); put(ws1,2,3, state.unidade==='receita'?'Receita (R$)':'Quantidade de clientes');
+      put(ws1,1,4,'Modelo'); put(ws1,2,4, state.modelo==='estoque'?'Estoque (saldo em dezembro)':'Fluxo (soma do ano)');
+      put(ws1,1,5,'Meta anual'); put(ws1,2,5, state.metaAnual, {z:vfmt});
+      put(ws1,1,6,'Churn mensal'); put(ws1,2,6, state.churn, {z:'0.0%'});
+      put(ws1,1,7,'Total de dias úteis'); put(ws1,2,7, null, {f:`SUM(C10:C21)`});
+
+      const headRow = 9;
+      const headers9 = ['Mês','Nº mês','Dias úteis','Peso', state.modelo==='estoque'?'Meses restantes':'Meses contados (n)', state.modelo==='estoque'?'Meta líquida':'Fator S(m)', state.modelo==='estoque'?'Fator churn':'Constante C', 'M0 (meta bruta do mês)'];
+      headers9.forEach((h,i)=> put(ws1, i+1, headRow, h));
+
+      const startRow = 10;
+      for(let m=0;m<12;m++){
+        const r = startRow+m;
+        put(ws1,1,r, MESES[m]);
+        put(ws1,2,r, m+1);
+        put(ws1,3,r, state.diasUteis[m]);
+        put(ws1,4,r, null, {f:`C${r}/$B$7`, z:'0.0%'});
+        if(state.modelo==='estoque'){
+          put(ws1,5,r, null, {f:`12-B${r}`});
+          put(ws1,6,r, null, {f:`$B$5*D${r}`, z:vfmt});
+          put(ws1,7,r, null, {f:`1/(1-$B$6)^E${r}`, z:'0.000'});
+          put(ws1,8,r, null, {f:`F${r}*G${r}`, z:vfmt});
+        } else {
+          put(ws1,5,r, null, {f:`13-B${r}`});
+          put(ws1,6,r, null, {f:`(1-(1-$B$6)^E${r})/$B$6`, z:'0.000'});
+          put(ws1,7,r, null, {f:`$B$5/SUMPRODUCT($D$10:$D$21,$F$10:$F$21)`, z:vfmt});
+          put(ws1,8,r, null, {f:`$G${r}*D${r}`, z:vfmt});
+        }
+      }
+      const totRow = 22;
+      put(ws1,1,totRow,'Total');
+      put(ws1,3,totRow,null,{f:`SUM(C10:C21)`});
+      put(ws1,8,totRow,null,{f:`SUM(H10:H21)`, z:vfmt});
+      put(ws1,1,24,'Conferência (deve bater com a meta anual)');
+      if(state.modelo==='estoque'){
+        put(ws1,8,24,null,{f:`SUMPRODUCT(H10:H21,(1-$B$6)^E10:E21)`, z:vfmt});
+      } else {
+        put(ws1,8,24,null,{f:`SUMPRODUCT(H10:H21,F10:F21)`, z:vfmt});
+      }
+      ws1['!ref'] = 'A1:H24';
+      ws1['!cols'] = [{wch:16},{wch:12},{wch:12},{wch:11},{wch:15},{wch:14},{wch:13},{wch:20}];
+      XLSX.utils.book_append_sheet(wb, ws1, 'Resumo');
+
+      // ---------- SHEET: Funil ----------
+      const ws2 = {};
+      put(ws2,1,1,'Funil — etapa por etapa, mês a mês');
+      const fHead = ['Etapa','Taxa p/ próxima etapa', ...MESES, 'Ano'];
+      fHead.forEach((h,i)=> put(ws2, i+1, 3, h));
+      const n = state.etapas.length;
+      const funRowOf = i => 4+i; // row for etapa index i
+      for(let i=0;i<n;i++){
+        const r = funRowOf(i);
+        put(ws2,1,r, state.etapas[i].label);
+        if(i<n-1){ put(ws2,2,r, state.taxas[i], {z:'0%'}); }
+        for(let m=0;m<12;m++){
+          const col = 3+m;
+          if(i===n-1){
+            put(ws2,col,r,null,{f:`Resumo!H${startRow+m}`, z:vfmt});
+          } else {
+            const rBelow = funRowOf(i+1);
+            const colLetter = XLSX.utils.encode_col(col-1);
+            put(ws2,col,r,null,{f:`${colLetter}${rBelow}/$B${r}`, z:vfmt});
+          }
+        }
+        const totColLetter = XLSX.utils.encode_col(2+11);
+        const firstMonthLetter = XLSX.utils.encode_col(2);
+        put(ws2,3+12,r,null,{f:`SUM(${firstMonthLetter}${r}:${totColLetter}${r})`, z:vfmt});
+      }
+      ws2['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:funRowOf(n-1)-1,c:14}});
+      ws2['!cols'] = [{wch:18},{wch:16},...Array(12).fill({wch:11}),{wch:13}];
+      XLSX.utils.book_append_sheet(wb, ws2, 'Funil');
+
+      // ---------- SHEET: Cohort ----------
+      const ws3 = {};
+      put(ws3,1,1,'Meta por safra (cohort)');
+      const cHead = ['Safra','M0', ...MESES];
+      cHead.forEach((h,i)=> put(ws3, i+1, 3, h));
+      const cStart = 4;
+      for(let j=0;j<12;j++){
+        const r = cStart+j;
+        put(ws3,1,r, MESES[j]);
+        put(ws3,2,r, null, {f:`Resumo!H${startRow+j}`, z:vfmt});
+        for(let m=0;m<12;m++){
+          const col = 3+m;
+          if(m<j){ /* leave blank */ }
+          else{
+            const colLetter = XLSX.utils.encode_col(1); // column B
+            put(ws3,col,r,null,{f:`$B${r}*(1-Resumo!$B$6)^${m-j}`, z:vfmt});
+          }
+        }
+      }
+      const totalMesRow = cStart+12;
+      put(ws3,1,totalMesRow,'Total do mês');
+      for(let m=0;m<12;m++){
+        const col = 3+m;
+        const colLetter = XLSX.utils.encode_col(col-1);
+        put(ws3,col,totalMesRow,null,{f:`SUM(${colLetter}${cStart}:${colLetter}${cStart+11})`, z:vfmt});
+      }
+      const acumRow2 = totalMesRow+1;
+      put(ws3,1,acumRow2,'Acumulado');
+      for(let m=0;m<12;m++){
+        const col = 3+m;
+        const colLetter = XLSX.utils.encode_col(col-1);
+        if(state.modelo==='fluxo'){
+          const firstLetter = XLSX.utils.encode_col(2);
+          put(ws3,col,acumRow2,null,{f:`SUM($${firstLetter}$${totalMesRow}:${colLetter}${totalMesRow})`, z:vfmt});
+        } else {
+          put(ws3,col,acumRow2,null,{f:`${colLetter}${totalMesRow}`, z:vfmt});
+        }
+      }
+      ws3['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:acumRow2-1,c:14}});
+      ws3['!cols'] = [{wch:14},{wch:14},...Array(12).fill({wch:11})];
+      XLSX.utils.book_append_sheet(wb, ws3, 'Cohort');
+
+      // ---------- SHEET: Capacidade (só se ativada) ----------
+      if(state.capAtivo){
+        const ws4 = {};
+        put(ws4,1,1,'Capacidade do time');
+        if(state.unidade==='receita'){
+          put(ws4,1,2,'Ticket médio (R$ por negócio)'); put(ws4,2,2, state.ticketMedio, {z:'"R$" #,##0'});
+        }
+        put(ws4,1,3,'Time 1'); put(ws4,1,4,'Headcount / mês'); put(ws4,1,5,'Capacidade / dia / HC'); put(ws4,2,5, state.capPV);
+        put(ws4,1,6,'Etapa controlada'); put(ws4,2,6, state.etapas[state.capStageIdxPV].label);
+        MESES.forEach((m,i)=> put(ws4, 2+i, 3, m));
+        MESES.forEach((m,i)=> put(ws4, 2+i, 4, state.hcPV[i]));
+        put(ws4,1,7,'Capacidade do mês');
+        MESES.forEach((m,i)=>{
+          const col = 2+i;
+          const colLetter = XLSX.utils.encode_col(col-1);
+          put(ws4,col,7,null,{f:`Resumo!C${startRow+i}*$B$5*${colLetter}4`, z:'#,##0'});
+        });
+        put(ws4,1,8,'Necessário (etapa selecionada)');
+        MESES.forEach((m,i)=>{
+          const col = 2+i;
+          const funCol = XLSX.utils.encode_col(2+i);
+          put(ws4,col,8,null,{f:`Funil!${funCol}${funRowOf(state.capStageIdxPV)}`, z:vfmt});
+        });
+        if(state.unidade==='receita'){
+          put(ws4,1,9,'Necessário (em volume, ÷ ticket médio)');
+          MESES.forEach((m,i)=>{
+            const col = 2+i;
+            const colLetter = XLSX.utils.encode_col(col-1);
+            put(ws4,col,9,null,{f:`${colLetter}8/$B$2`, z:'#,##0'});
+          });
+        }
+
+        put(ws4,1,10,'Time 2'); put(ws4,1,11,'Headcount / mês'); put(ws4,1,12,'Capacidade / dia / HC'); put(ws4,2,12, state.capVendas);
+        put(ws4,1,13,'Etapa controlada'); put(ws4,2,13, state.etapas[state.capStageIdxVendas].label);
+        MESES.forEach((m,i)=> put(ws4, 2+i, 10, m));
+        MESES.forEach((m,i)=> put(ws4, 2+i, 11, state.hcVendas[i]));
+        put(ws4,1,14,'Capacidade do mês');
+        MESES.forEach((m,i)=>{
+          const col = 2+i;
+          const colLetter = XLSX.utils.encode_col(col-1);
+          put(ws4,col,14,null,{f:`Resumo!C${startRow+i}*$B$12*${colLetter}11`, z:'#,##0'});
+        });
+        put(ws4,1,15,'Necessário (etapa selecionada)');
+        MESES.forEach((m,i)=>{
+          const col = 2+i;
+          const funCol = XLSX.utils.encode_col(2+i);
+          put(ws4,col,15,null,{f:`Funil!${funCol}${funRowOf(state.capStageIdxVendas)}`, z:vfmt});
+        });
+        if(state.unidade==='receita'){
+          put(ws4,1,16,'Necessário (em volume, ÷ ticket médio)');
+          MESES.forEach((m,i)=>{
+            const col = 2+i;
+            const colLetter = XLSX.utils.encode_col(col-1);
+            put(ws4,col,16,null,{f:`${colLetter}15/$B$2`, z:'#,##0'});
+          });
+        }
+
+        ws4['!ref'] = 'A1:M16';
+        ws4['!cols'] = [{wch:30},...Array(12).fill({wch:11})];
+        XLSX.utils.book_append_sheet(wb, ws4, 'Capacidade');
+      }
+
+      XLSX.writeFile(wb, 'desdobramento-meta-fost.xlsx');
+      statusEl.className=''; statusEl.textContent = 'Planilha baixada — abra e edite as células azuis livremente, as fórmulas recalculam sozinhas.';
+    } catch(err){
+      statusEl.className='err';
+      statusEl.textContent = 'Não foi possível gerar a planilha: ' + err.message;
+    }
+  }
+
+  // ================= init =================
+  function init(){
+    buildMonthGrid(document.getElementById('grid-dias'), 'dias', state.diasUteis, (i,v)=>{ state.diasUteis[i]=v; });
+    buildMonthGrid(document.getElementById('grid-hcpv'), 'hcpv', state.hcPV, (i,v)=>{ state.hcPV[i]=v; });
+    buildMonthGrid(document.getElementById('grid-hcvendas'), 'hcvendas', state.hcVendas, (i,v)=>{ state.hcVendas[i]=v; });
+
+    buildFunnelEditor();
+    rebuildCapacitySelectors();
+
+    document.getElementById('metaAnual').addEventListener('input', (e)=>{
+      const v = parseFloat(e.target.value.replace(/\./g,'').replace(',','.'));
+      if(!isNaN(v)){ state.metaAnual = v; renderResults(); }
+    });
+    document.getElementById('churnInput').addEventListener('input', (e)=>{
+      const v = parseFloat(e.target.value.replace(',','.'));
+      if(!isNaN(v)){ state.churn = v/100; renderResults(); }
+    });
+
+    document.querySelectorAll('#seg-unidade button').forEach(b=>{
+      b.addEventListener('click', ()=>{ state.unidade=b.dataset.val; setSeg('seg-unidade', state.unidade); renderResults(); });
+    });
+    document.querySelectorAll('#seg-modelo button').forEach(b=>{
+      b.addEventListener('click', ()=>{ state.modelo=b.dataset.val; setSeg('seg-modelo', state.modelo); renderResults(); });
+    });
+
+    document.getElementById('capToggle').addEventListener('change', (e)=>{
+      state.capAtivo = e.target.checked;
+      document.getElementById('cap-body').classList.toggle('on', state.capAtivo);
+      renderResults();
+    });
+    document.getElementById('capPV').addEventListener('input', (e)=>{
+      const v = parseFloat(e.target.value.replace(',','.')); if(!isNaN(v)){ state.capPV=v; renderResults(); }
+    });
+    document.getElementById('capVendas').addEventListener('input', (e)=>{
+      const v = parseFloat(e.target.value.replace(',','.')); if(!isNaN(v)){ state.capVendas=v; renderResults(); }
+    });
+    document.getElementById('ticketMedio').addEventListener('input', (e)=>{
+      const v = parseFloat(e.target.value.replace(',','.')); if(!isNaN(v)){ state.ticketMedio=v; renderResults(); }
+    });
+    document.getElementById('capStagePV').addEventListener('change', (e)=>{
+      state.capStageIdxPV = parseInt(e.target.value,10); renderResults();
+    });
+    document.getElementById('capStageVendas').addEventListener('change', (e)=>{
+      state.capStageIdxVendas = parseInt(e.target.value,10); renderResults();
+    });
+
+    document.getElementById('addTop').addEventListener('click', addStageAtTop);
+    document.getElementById('resetFunil').addEventListener('click', resetFunil);
+    document.getElementById('btnExport').addEventListener('click', exportExcel);
+
+    document.querySelectorAll('[data-preset]').forEach(b=>{
+      b.addEventListener('click', ()=> applyPreset(b.dataset.preset));
+    });
+
+    renderResults();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
